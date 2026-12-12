@@ -1385,3 +1385,86 @@ h2 {
     filter: brightness(1.25);
   }
 }
+
+/* ---------- Sky clarity (기상청 forecast) ---------- */
+.wx {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  margin-left: 0.5rem;
+  padding: 0 0.45rem 0 0.15rem;
+  border-radius: 0.6rem;
+  vertical-align: 0.12rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.35rem;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--txt-2);
+}
+
+.wx img {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+
+.wx-good {
+  background: rgba(120, 220, 255, 0.18);
+  color: #cdeeff;
+}
+
+.wx-poor,
+.wx-wet {
+  background: rgba(0, 0, 0, 0.22);
+  color: var(--txt-3);
+}
+
+.ev.clouded .et {
+  color: var(--txt-2);
+}
+
+.ev.clouded .dd {
+  opacity: 0.7;
+}
+
+.al-wx {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-left: 0.2rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--txt-2);
+}
+
+.al-wx[hidden] {
+  display: none;
+}
+
+.al-wx img {
+  width: 2.1rem;
+  height: 2.1rem;
+  margin: -0.35rem 0 -0.2rem;
+}
+
+/* Clouded out: same information, much less excitement. */
+.alert.clouded {
+  border-color: rgba(255, 255, 255, 0.18);
+  background: rgba(20, 24, 34, 0.5);
+  box-shadow: var(--shadow);
+}
+
+.alert.clouded .al-ic {
+  filter: grayscale(0.7) opacity(0.75);
+}
+
+.alert.clouded .al-cd {
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: none;
+  animation: none;
+}
+
+.al-wx {
+  padding: 0.35rem 0.5rem 0.25rem;
+  border-radius: 0.9rem;
+}

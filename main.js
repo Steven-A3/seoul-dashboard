@@ -12,6 +12,7 @@ const { fetchNews } = require('./src/news');
 const { WallpaperManager } = require('./src/wallpaper');
 const { computeSky } = require('./src/sky');
 const { computeSpace, isDark, KP_LABEL, CHANCE_TEXT } = require('./src/space');
+const SkyWx = require('./renderer/skywx'); // same sky-clarity rating the page shows
 
 const args = process.argv.slice(1);
 const flag = (name) => args.find((a) => a === `--${name}` || a.startsWith(`--${name}=`));
@@ -156,8 +157,15 @@ function scheduleAlerts() {
     const route = `${hhmm(p.start.time)} ${p.start.dir}${p.appears ? '에서 나타나' : ''} → 최고 ${p.max.alt}° ${p.max.dir} → ${hhmm(p.end.time)} ${p.end.dir}${p.vanishes ? '에서 사라짐' : ''}`;
     alertTimers.push(
       setTimeout(() => {
+        // Judge the clouds with the forecast as it stands when the alert is due.
+        const wx = SkyWx.ratePoint(p.start.time, store.weather, cfg.timezone);
+        if (wx?.blocked && cfg.sky.skipCloudy) {
+          console.log(`[alerts] ISS pass ${p.start.time}: not notifying, 기상청 forecasts ${wx.word}`);
+          return;
+        }
         const mins = Math.max(1, Math.round((start - Date.now()) / 60_000));
-        notify(key, `ISS가 ${mins}분 후 지나가요`, `${route} · ${p.mag.toFixed(1)}등급, 약 ${Math.round(p.durationSec / 60)}분`);
+        const sky = wx ? ` · 기상청 ${wx.word}` : '';
+        notify(key, `ISS가 ${mins}분 후 지나가요`, `${route} · ${p.mag.toFixed(1)}등급, 약 ${Math.round(p.durationSec / 60)}분${sky}`);
       }, Math.max(0, start - lead - now)),
     );
   }
@@ -167,10 +175,14 @@ function scheduleAlerts() {
     if (n.chance === 'none') continue;
     const t = Date.parse(n.time);
     if (t - now > 18 * 3600_000 || t + 3 * 3600_000 < now) continue;
-    notify(`aurora:${n.night}`, `오로라 주의보 · 오늘 밤 지자기 폭풍 G${n.g}`, `Kp ${KP_LABEL(n.kp)} 예보 (${hhmm(n.time)}경) · ${CHANCE_TEXT[n.chance]}`);
+    const wx = SkyWx.rateEvent({ type: 'aurora', time: n.time }, store.weather, cfg.timezone);
+    const sky = wx ? ` · 기상청 ${wx.word} (${wx.note})` : '';
+    notify(`aurora:${n.night}`, `오로라 주의보 · 오늘 밤 지자기 폭풍 G${n.g}`, `Kp ${KP_LABEL(n.kp)} 예보 (${hhmm(n.time)}경) · ${CHANCE_TEXT[n.chance]}${sky}`);
   }
   if (sp.kp && sp.kp.chanceNow !== 'none' && isDark(sp.dark)) {
-    notify(`aurora-now:${new Date().toDateString()}`, `지금 지자기 폭풍 Kp ${sp.kp.nowLabel} (G${sp.kp.g})`, `${CHANCE_TEXT[sp.kp.chanceNow]}`);
+    const wx = SkyWx.ratePoint(new Date().toISOString(), store.weather, cfg.timezone);
+    const sky = wx ? ` · 기상청 ${wx.word}` : '';
+    notify(`aurora-now:${new Date().toDateString()}`, `지금 지자기 폭풍 Kp ${sp.kp.nowLabel} (G${sp.kp.g})`, `${CHANCE_TEXT[sp.kp.chanceNow]}${sky}`);
   }
 }
 

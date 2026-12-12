@@ -436,9 +436,11 @@ function renderEvents() {
       (page, pi) => `<div class="ev-page" data-p="${pi}">${page
         .map((e) => {
           const v = eventView(e, today);
-          return `<div class="ev ${v.hot ? 'hot' : ''} ev-${esc(e.type)}" title="${esc(`${e.titleEn} — ${localDay(e.time).hhmm} 기준`)}">
+          const wx = window.SkyWx?.rateEvent(e, state.weather, CFG.timezone);
+          const cls = [v.hot && !wx?.blocked ? 'hot' : '', wx?.blocked ? 'clouded' : '', `ev-${e.type}`].filter(Boolean).join(' ');
+          return `<div class="ev ${esc(cls)}" title="${esc(`${e.titleEn} — ${localDay(e.time).hhmm} 기준`)}">
             <div class="dd">${v.dd}</div>
-            <div><div class="et">${esc(e.title)}</div><div class="ex"><b>${esc(v.when)}</b> · ${esc(e.detail)}</div></div>
+            <div><div class="et">${esc(e.title)}${wxChip(wx)}</div><div class="ex"><b>${esc(v.when)}</b> · ${esc(e.detail)}</div></div>
           </div>`;
         })
         .join('')}</div>`,
@@ -448,6 +450,13 @@ function renderEvents() {
   showEvPage(evPage);
   clearInterval(evTimer);
   if (evPages.length > 1) evTimer = setInterval(() => showEvPage(evPage + 1), (CFG.display.eventsRotateSeconds || 20) * 1000);
+}
+
+/** Small "will it be clear?" chip from the 기상청 forecast (see skywx.js). */
+function wxChip(wx) {
+  if (!wx) return '';
+  const src = wx.source === 'hourly' ? '시간별' : '오전/오후';
+  return `<span class="wx wx-${wx.level}" title="${esc(`기상청 ${src} 예보: ${wx.word} · ${wx.note}`)}"><img src="${ICON(wx.icon)}" alt="">${esc(wx.word)}</span>`;
 }
 
 /* ---------------- space weather & alerts ---------------- */
@@ -503,27 +512,31 @@ function currentAlert(now) {
     const e = Date.parse(p.end.time);
     if (now < s - lead || now > e + 30000) continue;
     const live = now >= s;
+    const wx = window.SkyWx?.ratePoint(p.start.time, state.weather, CFG.timezone);
     const route = `${hhmmOf(p.start.time)} ${p.start.dir}${p.appears ? '에서 나타나' : ''} → 최고 ${p.max.alt}° ${p.max.dir} → ${hhmmOf(p.end.time)} ${p.end.dir}${p.vanishes ? '에서 사라짐' : ''}`;
     return {
       kind: 'iss',
       live,
       icon: ISS_SVG,
-      title: live ? '지금 ISS가 지나가는 중이에요' : 'ISS 국제우주정거장이 곧 지나가요',
+      title: live ? '지금 ISS가 지나가는 중이에요' : wx?.blocked ? 'ISS가 곧 지나가지만 하늘이 흐려요' : 'ISS 국제우주정거장이 곧 지나가요',
       sub: `${route} · ${p.mag.toFixed(1)}등급 · 약 ${Math.max(1, Math.round(p.durationSec / 60))}분`,
+      wx,
       badge: live ? 'LIVE' : `${Math.max(1, Math.ceil((s - now) / 60000))}분 후`,
     };
   }
   const k = sp.kp;
   const dark = (sp.dark || []).some((w) => now >= Date.parse(w.from) && now <= Date.parse(w.until));
   if (k && k.chanceNow && k.chanceNow !== 'none' && dark) {
-    return { kind: 'aurora', live: true, icon: AURORA_SVG, title: `지금 지자기 폭풍 Kp ${k.nowLabel} (G${k.g})`, sub: CHANCE_TEXT[k.chanceNow], badge: 'LIVE' };
+    const wx = window.SkyWx?.ratePoint(new Date(now).toISOString(), state.weather, CFG.timezone);
+    return { kind: 'aurora', live: true, icon: AURORA_SVG, title: `지금 지자기 폭풍 Kp ${k.nowLabel} (G${k.g})`, sub: CHANCE_TEXT[k.chanceNow], badge: 'LIVE', wx };
   }
   const today = localDay(new Date(now).toISOString());
   const hour = today.hour;
   for (const e of sp.events || []) {
     if (e.type !== 'aurora' || e.chance === 'none') continue;
     if (eventView(e, today).diff > 0 || (hour >= 7 && hour < 15)) continue;
-    return { kind: 'aurora', live: false, icon: AURORA_SVG, title: `오로라 주의보 · 오늘 밤 지자기 폭풍`, sub: `${e.detail} · ${hhmmOf(e.time)}경`, badge: '오늘 밤' };
+    const wx = window.SkyWx?.rateEvent(e, state.weather, CFG.timezone);
+    return { kind: 'aurora', live: false, icon: AURORA_SVG, title: `오로라 주의보 · 오늘 밤 지자기 폭풍`, sub: `${e.detail} · ${hhmmOf(e.time)}경`, badge: '오늘 밤', wx };
   }
   return null;
 }
@@ -533,7 +546,8 @@ function previewAlert() {
   if (kind === 'aurora') {
     return { kind: 'aurora', live: false, icon: AURORA_SVG, title: '오로라 주의보 · 오늘 밤 지자기 폭풍', sub: `Kp 8+ · ${CHANCE_TEXT.slim} · 00:00경`, badge: '오늘 밤' };
   }
-  const p = state.space?.iss?.passes?.[0];
+  const n = Math.max(1, Number(String(kind).split(':')[1]) || 1);
+  const p = state.space?.iss?.passes?.[n - 1];
   return p ? currentAlert(Date.parse(p.start.time) - 9 * 60000) : null;
 }
 
@@ -546,7 +560,14 @@ function renderAlert() {
     alertKey = '';
     return;
   }
-  box.className = `alert show ${a.kind}${a.live ? ' live' : ''}`;
+  box.className = `alert show ${a.kind}${a.live ? ' live' : ''}${a.wx?.blocked ? ' clouded' : ''}`;
+  const wxEl = $('al-wx');
+  wxEl.hidden = !a.wx;
+  if (a.wx) {
+    wxEl.className = `al-wx wx-${a.wx.level}`;
+    wxEl.innerHTML = `<img src="${ICON(a.wx.icon)}" alt=""><span>${esc(a.wx.word)}</span>`;
+    wxEl.title = `기상청 예보: ${a.wx.word} · ${a.wx.note}`;
+  }
   if (alertKey !== a.kind + a.title) $('al-ic').innerHTML = a.icon;
   alertKey = a.kind + a.title;
   $('al-t').textContent = a.title;
@@ -741,7 +762,11 @@ function applyScrim(luma) {
 /* ---------------- wiring ---------------- */
 
 const renderers = {
-  weather: renderWeather,
+  weather: () => {
+    renderWeather();
+    renderEvents(); // sky-clarity chips follow the forecast
+    renderAlert();
+  },
   markets: renderMarkets,
   news: renderNews,
   wallpaper: renderWallpaper,

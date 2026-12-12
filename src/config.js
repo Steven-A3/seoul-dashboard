@@ -59,6 +59,7 @@ const DEFAULTS = {
     issMinAltitude: 25, // ignore ISS passes that stay lower than this (°) — low ones hide behind buildings and haze
     alertMinutes: 15, // banner on the dashboard (and a desktop notification) this long before an ISS pass
     notify: true, // desktop notifications for ISS passes and aurora alerts
+    skipCloudy: true, // no ISS notification when 기상청 forecasts 흐림 or rain/snow for the pass (the banner still shows, dimmed)
   },
 
   wallpaper: {

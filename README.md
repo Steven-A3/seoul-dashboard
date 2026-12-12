@@ -12,6 +12,7 @@ A fullscreen Linux desktop dashboard (Electron) that shows, on top of a daily 4K
   - **ISS passes**: every visible pass of the International Space Station over the next 5 days (≥25° high, in sunlight, dark sky), with direction, peak height and brightness. Orbits come from [CelesTrak](https://celestrak.org) and are propagated locally (SGP4); times match Heavens-Above within seconds.
   - **Aurora**: NOAA SWPC's Kp index (live chip in the events header) and 3-day forecast. Nights with a geomagnetic storm (G1+) appear as events, rated for your geomagnetic latitude. From Seoul (~29°) only severe storms (upper G4/G5) give even a slim chance: faint red low in the north, usually only in long-exposure photos away from city lights.
   - **Alerts**: a banner appears on the dashboard 15 min before an ISS pass (and stays while it's overhead), and when an aurora-capable storm is forecast for tonight or under way after dark. The same alerts are sent as desktop notifications, so you see them in other apps too.
+  - **Will it be clear?** ISS passes, meteor showers, eclipses, close approaches, supermoons and aurora nights get a sky rating from the 기상청 forecast (hourly for ~3 days, 오전/오후 up to 10 days): 맑음, 구름많음, 흐림 or 비·눈. Night events are rated over the dark hours, split into evening and pre-dawn (e.g. "흐림→구름많음"). A clouded-out event loses its highlight, its banner dims, and no ISS notification is sent.
 - **Markets (Naver Finance)**: S&P 500, NASDAQ, Dow Jones, KOSPI, KOSDAQ, each with a 3-month sparkline.
 - **Exchange rates (하나은행 rates via Naver)**: USD/KRW, JPY/KRW (per 100엔), EUR/KRW, CNY/KRW.
 - **World news**: BBC World, NYT World, Al Jazeera and NPR World, merged and de-duplicated, newest first. Pages rotate every 25 s.
@@ -83,7 +84,7 @@ On first run the app creates `~/.config/seoul-dashboard/config.json`. Any option
 ```
 
 - **Your neighbourhood**: open <https://weather.naver.com>, pick your 동, and copy the number in the URL (`/today/09140104`) into `regionCode`. The default is 중구 을지로1가. The sky panel follows the same location; to calculate it for another spot (e.g. a dark-sky site), set `"sky": { "lat": 37.5665, "lon": 126.978 }`.
-- **Sky alerts**: `"sky": { "issMinAltitude": 25, "alertMinutes": 15, "notify": true }`. Lower `issMinAltitude` to include low passes, or set `notify` to `false` to keep alerts on the dashboard only. Preview the banner with `npm run dev -- --preview-alert=iss` (or `=aurora`).
+- **Sky alerts**: `"sky": { "issMinAltitude": 25, "alertMinutes": 15, "notify": true, "skipCloudy": true }`. Lower `issMinAltitude` to include low passes, set `notify` to `false` to keep alerts on the dashboard only, or `skipCloudy` to `false` to be notified even when the forecast is overcast. Preview the banner with `npm run dev -- --preview-alert=iss` (or `=aurora`).
 - **Up/down colours**: `"red"` follows the Korean convention (up is red, down is blue). `"green"` follows the US convention.
 - **Indices**: Naver codes such as `.INX`, `.IXIC`, `.DJI`, `.N225`, `.HSI` (`foreign`), or `KOSPI` and `KOSDAQ` (`domestic`).
 - **Exchange rates**: Naver codes such as `FX_USDKRW` or `FX_GBPKRW`.
@@ -100,6 +101,7 @@ src/news.js        RSS → merged, de-duplicated headline list
 src/wallpaper.js   Windows Spotlight / Bing daily photo, cached in ~/.config/seoul-dashboard/wallpapers
 src/sky.js         Sun, moon, planets and astronomical events (astronomy-engine)
 src/space.js       ISS passes (CelesTrak + satellite.js) and aurora outlook (NOAA SWPC Kp)
+renderer/skywx.js  Sky-clarity rating from the 기상청 forecast (shared by the page and notifications)
 renderer/          The dashboard page (HTML/CSS/JS)
 ```
 

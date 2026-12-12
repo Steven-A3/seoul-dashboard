@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self' file:; img-src 'self' file: https: data:; style-src 'self' file: 'unsafe-inline'; font-src 'self' file: data:; script-src 'self' file:; connect-src 'none'"
+    />
+    <title>Dashboard</title>
+    <link rel="stylesheet" href="../node_modules/pretendard/dist/web/variable/pretendardvariable.css" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div id="bg">
+      <div class="bg-layer" id="bg-a"></div>
+      <div class="bg-layer" id="bg-b"></div>
+    </div>
+    <div id="scrim"></div>
+
+    <main id="app">
+      <header id="top">
+        <div id="left">
+          <section id="clock">
+            <div class="greeting" id="greeting"></div>
+            <div class="time"><span id="hh">--</span><span class="colon">:</span><span id="mm">--</span></div>
+            <div class="date" id="date-en"></div>
+            <div class="date-ko" id="date-ko"></div>
+            <div class="world" id="world"></div>
+          </section>
+
+          <div id="caption">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 5h3l2-2h6l2 2h3a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm8 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6z" />
+            </svg>
+            <div>
+              <div class="cap-title" id="cap-title"></div>
+              <div class="cap-sub" id="cap-sub"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="right">
+          <section id="now" class="loading">
+            <div class="now-loc">
+              <svg class="pin" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z" />
+              </svg>
+              <span id="loc">서울</span><span class="badge" id="provider">기상청</span>
+            </div>
+            <div class="now-main">
+              <img id="now-icon" class="now-icon" alt="" />
+              <div class="now-temp"><span id="now-temp">--</span><span class="deg">°</span></div>
+            </div>
+            <div class="now-cond"><span id="now-text"></span><span class="en" id="now-text-en"></span></div>
+            <div class="now-sub" id="now-sub"></div>
+            <div class="chips" id="chips"></div>
+            <div class="warn" id="warn"></div>
+          </section>
+
+          <section id="sky" class="card loading">
+            <div class="sky-col sky-moon">
+              <div class="moon" id="moon-svg"></div>
+              <div class="sky-txt">
+                <div class="sky-k" id="moon-k">Moon</div>
+                <div class="sky-big" id="moon-name"></div>
+                <div class="sky-row" id="moon-rs"></div>
+                <div class="sky-row dim" id="moon-next"></div>
+              </div>
+            </div>
+            <div class="sky-col sky-sun">
+              <div class="sky-k" id="sun-k">Sun</div>
+              <div class="sun-rs" id="sun-rs"></div>
+              <div class="sky-row" id="sun-day"></div>
+              <div class="sky-row" id="sky-dark"></div>
+              <div class="planets" id="planets"></div>
+            </div>
+            <div class="sky-col sky-events">
+              <div class="sky-k ev-h">천문 이벤트 <span class="sky-k-en">Sky events</span><span class="kp" id="kp" hidden></span></div>
+              <div class="ev-body" id="ev-body"></div>
+            </div>
+          </section>
+        </div>
+      </header>
+
+      <section id="dock">
+        <article class="card" id="forecast">
+          <header class="card-h">
+            <h2>Forecast</h2>
+            <span class="meta" id="fc-meta"></span>
+          </header>
+          <div class="hourly" id="hourly"></div>
+          <div class="daily" id="daily"></div>
+        </article>
+
+        <article class="card" id="markets">
+          <header class="card-h">
+            <h2>Markets</h2>
+            <span class="meta" id="mk-meta"></span>
+          </header>
+          <div class="mk-group" id="mk-indices"></div>
+          <div class="mk-sep"><span>Exchange rates</span><span class="mk-sep-r">KRW · 하나은행</span></div>
+          <div class="mk-group" id="mk-fx"></div>
+        </article>
+
+        <article class="card" id="news">
+          <header class="card-h">
+            <h2><span class="live-dot"></span>World News</h2>
+            <span class="meta" id="nw-meta"></span>
+          </header>
+          <div class="news-body" id="news-body"></div>
+          <div class="news-pager" id="news-pager"></div>
+        </article>
+      </section>
+    </main>
+
+    <div id="alert" class="alert" aria-live="polite">
+      <div class="al-ic" id="al-ic"></div>
+      <div class="al-tx"><div class="al-t" id="al-t"></div><div class="al-s" id="al-s"></div></div>
+      <div class="al-cd" id="al-cd"></div>
+    </div>
+    <div id="toast"></div>
+    <script src="app.js"></script>
+  </body>
+</html>
